@@ -11,6 +11,68 @@ test.describe('Kanso Tasks Minimalist App E2E', () => {
     await page.reload();
   });
 
+  test('Módulos desactivados por defecto: no aparecen tabs de Cumpleaños ni Compras', async ({ page }) => {
+    await expect(page.getByTestId('tab-birthdays')).toHaveCount(0);
+    await expect(page.getByTestId('tab-shopping')).toHaveCount(0);
+  });
+
+  test('Módulo Cumpleaños: activar muestra la tab, permite agregar y desactivar la oculta', async ({ page }) => {
+    // La bottom-nav solo es visible en móvil (sm:hidden); en desktop la tab
+    // existe en el DOM pero está oculta, así que comparamos por existencia.
+    // La tab no existe todavía: activamos el módulo por localStorage y recargamos
+    await page.evaluate(() => {
+      const settings = {
+        birthdays: { enabled: true, addTodayTaskOnBirthday: false, lastAutoDate: null },
+        shopping: { enabled: false }
+      };
+      localStorage.setItem('kanso-module-settings', JSON.stringify(settings));
+    });
+    await page.reload();
+
+    // Ahora debe existir la tab
+    await expect(page.getByTestId('tab-birthdays')).toBeAttached();
+
+    // Entrar y agregar un cumpleaños
+    await page.getByTestId('tab-birthdays').dispatchEvent('click');
+    await page.getByTestId('birthday-name-input').fill('Ana');
+    await page.getByTestId('birthday-date-input').fill('2000-06-15');
+    await page.getByRole('button', { name: 'Añadir' }).click();
+    await expect(page.getByText('Ana').first()).toBeVisible();
+
+    // Desactivar el módulo
+    await page.locator('input[type="checkbox"]').first().uncheck();
+    await expect(page.getByTestId('tab-birthdays')).toHaveCount(0);
+  });
+
+  test('Módulo Lista de compras: activar muestra tab, agregar, marcar y limpiar', async ({ page }) => {
+    await page.evaluate(() => {
+      const settings = {
+        birthdays: { enabled: false, addTodayTaskOnBirthday: false, lastAutoDate: null },
+        shopping: { enabled: true }
+      };
+      localStorage.setItem('kanso-module-settings', JSON.stringify(settings));
+    });
+    await page.reload();
+
+    await expect(page.getByTestId('tab-shopping')).toBeAttached();
+
+    await page.getByTestId('tab-shopping').dispatchEvent('click');
+    await page.getByTestId('shopping-input').fill('Leche');
+    await page.getByTestId('shopping-input').press('Enter');
+    await expect(page.getByText('Leche')).toBeVisible();
+
+    // Marcar como comprado
+    await page.getByTestId('shopping-item').first().click();
+
+    // Limpiar marcados
+    await page.getByTestId('clear-checked-btn').click();
+    await expect(page.getByText('Leche')).toHaveCount(0);
+
+    // Desactivar el módulo oculta la tab
+    await page.locator('input[type="checkbox"]').first().uncheck();
+    await expect(page.getByTestId('tab-shopping')).toHaveCount(0);
+  });
+
   test('Criterio: Vista unificada con Hoy arriba y Lista Maestra abajo (sin tabs ni búsqueda)', async ({ page }) => {
     await expect(page.getByTestId('today-section')).toBeVisible();
     await expect(page.getByTestId('backlog-section')).toBeVisible();
@@ -70,7 +132,7 @@ test.describe('Kanso Tasks Minimalist App E2E', () => {
   test('Criterio 1: Puedo agregar 100 tareas a Backlog sin asignarles fechas', async ({ page }) => {
     await page.evaluate(() => {
       return new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('kanso_tasks_db', 1);
+        const req = indexedDB.open('kanso_tasks_db');
         req.onsuccess = (e: any) => {
           const db = e.target.result;
           const tx = db.transaction('tasks', 'readwrite');

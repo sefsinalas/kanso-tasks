@@ -39,4 +39,4 @@ export interface UserSession {
 }
 
 export type ViewFilter = 'pending' | 'someday';
-export type MobileTab = 'today' | 'backlog' | 'history';
+export type MobileTab = 'today' | 'backlog' | 'history' | 'birthdays' | 'shopping';

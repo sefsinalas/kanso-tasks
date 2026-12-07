@@ -8,6 +8,7 @@ import { pocketbaseService, pb } from '../services/pocketbase';
 import { syncService } from '../services/sync';
 import { generateId } from '../utils/id';
 import { getTodayDateString } from '../utils/date';
+import { loadModuleSettings, saveModuleSettings } from '../context/ModulesContext';
 
 interface TaskContextType {
   tasks: Task[];
@@ -104,6 +105,66 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAllTasks(loadedTasks);
     setDailySelections(loadedSelections);
   }, []);
+
+  // Módulo Cumpleaños: si está activa la opción, crea una tarea en HOY
+  // ("🎂 Cumple de X") una vez por día por cada cumpleaños del día.
+  useEffect(() => {
+    const checkBirthdayTasks = async () => {
+      try {
+        const settings = loadModuleSettings();
+        if (!settings.birthdays.enabled || !settings.birthdays.addTodayTaskOnBirthday) return;
+
+        const today = getTodayDateString();
+        // Una sola corrida por día
+        if (settings.birthdays.lastAutoDate === today) return;
+
+        const birthdays = await localDb.getAllBirthdays();
+        const md = today.slice(5); // MM-DD
+        const todaysBirthdays = birthdays.filter(b => b.date.slice(5) === md);
+
+        for (const b of todaysBirthdays) {
+          // Evitar duplicar la tarea del día
+          const existing = await localDb.getAllTasks();
+          const title = `🎂 Cumple de ${b.name}`;
+          const already = existing.some(
+            t => t.title === title && !t.deletedAt && (t.createdAt?.slice(0, 10) === today)
+          );
+          if (already) continue;
+
+          const now = new Date().toISOString();
+          const newTask: Task = {
+            id: generateId(),
+            userId: effectiveUserId,
+            title,
+            notes: '',
+            dueDate: today,
+            isSomeday: false,
+            sortOrder: Date.now(),
+            completedAt: null,
+            createdAt: now,
+            updatedAt: now,
+            deletedAt: null
+          };
+          setAllTasks(prev => [...prev, newTask]);
+          await localDb.saveTask(newTask);
+          await addToToday(newTask.id);
+          await syncService.recordTaskMutation(newTask, 'create');
+        }
+
+        // Marcar que ya corrió hoy
+        saveModuleSettings({
+          ...settings,
+          birthdays: { ...settings.birthdays, lastAutoDate: today }
+        });
+      } catch (err) {
+        console.error('Error en chequeo de cumpleaños:', err);
+      }
+    };
+
+    checkBirthdayTasks();
+    const interval = setInterval(checkBirthdayTasks, 60000);
+    return () => clearInterval(interval);
+  }, [todayDate, effectiveUserId]);
 
   // Check midnight rollover periodically
   useEffect(() => {

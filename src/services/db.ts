@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Task, DailySelection, SyncMutation } from '../types';
+import type { Birthday, ShoppingItem } from '../context/ModulesContext';
 
 interface AppDB extends DBSchema {
   tasks: {
@@ -30,10 +31,25 @@ interface AppDB extends DBSchema {
     key: string;
     value: any;
   };
+  birthdays: {
+    key: string;
+    value: Birthday;
+    indexes: {
+      'by_user': string;
+    };
+  };
+  shopping_items: {
+    key: string;
+    value: ShoppingItem;
+    indexes: {
+      'by_user': string;
+      'by_sort': number;
+    };
+  };
 }
 
 const DB_NAME = 'kanso_tasks_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<AppDB>> | null = null;
 
@@ -65,6 +81,19 @@ function getDb(): Promise<IDBPDatabase<AppDB>> {
         // Metadata store
         if (!db.objectStoreNames.contains('metadata')) {
           db.createObjectStore('metadata');
+        }
+
+        // Birthdays store (módulo Cumpleaños)
+        if (!db.objectStoreNames.contains('birthdays')) {
+          const birthdayStore = db.createObjectStore('birthdays', { keyPath: 'id' });
+          birthdayStore.createIndex('by_user', 'userId');
+        }
+
+        // Shopping items store (módulo Lista de compras)
+        if (!db.objectStoreNames.contains('shopping_items')) {
+          const shoppingStore = db.createObjectStore('shopping_items', { keyPath: 'id' });
+          shoppingStore.createIndex('by_user', 'userId');
+          shoppingStore.createIndex('by_sort', 'sortOrder');
         }
       },
     });
@@ -170,6 +199,48 @@ export const localDb = {
   async removeMutation(id: string): Promise<void> {
     const db = await getDb();
     await db.delete('sync_queue', id);
+  },
+
+  // --- Birthdays (módulo Cumpleaños) ---
+  async getAllBirthdays(): Promise<Birthday[]> {
+    const db = await getDb();
+    const all = await db.getAll('birthdays');
+    return all.filter(b => !b.deletedAt);
+  },
+
+  async saveBirthday(birthday: Birthday): Promise<void> {
+    const db = await getDb();
+    await db.put('birthdays', birthday);
+  },
+
+  async deleteBirthday(id: string): Promise<void> {
+    const db = await getDb();
+    const item = await db.get('birthdays', id);
+    if (item) {
+      item.deletedAt = new Date().toISOString();
+      await db.put('birthdays', item);
+    }
+  },
+
+  // --- Shopping items (módulo Lista de compras) ---
+  async getAllShoppingItems(): Promise<ShoppingItem[]> {
+    const db = await getDb();
+    const all = await db.getAll('shopping_items');
+    return all.filter(i => !i.deletedAt);
+  },
+
+  async saveShoppingItem(item: ShoppingItem): Promise<void> {
+    const db = await getDb();
+    await db.put('shopping_items', item);
+  },
+
+  async deleteShoppingItem(id: string): Promise<void> {
+    const db = await getDb();
+    const item = await db.get('shopping_items', id);
+    if (item) {
+      item.deletedAt = new Date().toISOString();
+      await db.put('shopping_items', item);
+    }
   },
 
   // --- Metadata ---

@@ -1,10 +1,12 @@
 import React from 'react';
 import { useTasks } from '../context/TaskContext';
-import { Sun, ListTodo, CheckCheck } from 'lucide-react';
+import { useModules } from '../context/ModulesContext';
+import { Sun, ListTodo, CheckCheck, Cake, ShoppingCart } from 'lucide-react';
 import type { MobileTab } from '../types';
 
 export const MobileNavigation: React.FC = () => {
   const { mobileTab, setMobileTab, todayCount, tasks } = useTasks();
+  const { activeModuleTabs, shoppingPendingCount } = useModules();
 
   const tabs: { id: MobileTab; label: string; icon: React.FC<{ className?: string }>; count?: string | number }[] = [
     {
@@ -23,7 +25,19 @@ export const MobileNavigation: React.FC = () => {
       id: 'history',
       label: 'Historial',
       icon: CheckCheck
-    }
+    },
+    // Tabs de módulos (solo si están activados)
+    ...(activeModuleTabs.includes('birthdays')
+      ? [{ id: 'birthdays' as MobileTab, label: 'Cumples', icon: Cake }]
+      : []),
+    ...(activeModuleTabs.includes('shopping')
+      ? [{
+          id: 'shopping' as MobileTab,
+          label: 'Compras',
+          icon: ShoppingCart,
+          count: shoppingPendingCount > 0 ? shoppingPendingCount : undefined
+        }]
+      : [])
   ];
 
   return (
@@ -37,7 +51,7 @@ export const MobileNavigation: React.FC = () => {
               key={tab.id}
               data-testid={`tab-${tab.id}`}
               onClick={() => setMobileTab(tab.id)}
-              className={`flex flex-col items-center justify-center py-1 px-4 rounded-xl transition-all ${
+              className={`flex flex-col items-center justify-center py-1 px-2 sm:px-4 rounded-xl transition-all ${
                 isActive
                   ? 'text-zinc-950 dark:text-zinc-50 font-semibold'
                   : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'
