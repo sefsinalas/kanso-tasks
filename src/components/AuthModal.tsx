@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTasks } from '../context/TaskContext';
-import { X, Lock, Mail, Check, LogOut, Server } from 'lucide-react';
+import { useModules } from '../context/ModulesContext';
+import { X, Lock, Mail, Check, LogOut, Server, Puzzle } from 'lucide-react';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -8,6 +9,12 @@ interface AuthModalProps {
 
 export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   const { user, login, loginWithGoogle, register, logout } = useTasks();
+  const {
+    settings,
+    setBirthdaysEnabled,
+    setAddTodayTaskOnBirthday,
+    setShoppingEnabled
+  } = useModules();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,6 +88,61 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
             ? 'Tus tareas se sincronizan en tiempo real entre la web y Android.'
             : 'Inicia sesión o crea una cuenta para sincronizar tus tareas en todos tus dispositivos.'}
         </p>
+
+        {/* Sección de Módulos (siempre visible) */}
+        <div className="mb-5 pb-5 border-b border-zinc-200/60 dark:border-zinc-800/60" data-testid="modules-section">
+          <div className="flex items-center gap-2 mb-3">
+            <Puzzle className="w-3.5 h-3.5 text-zinc-400" />
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              Módulos
+            </h4>
+          </div>
+          <div className="space-y-2.5">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">🎂 Cumpleaños</div>
+                <div className="text-[10px] text-zinc-400 dark:text-zinc-500">Tab con lista de cumpleaños</div>
+              </div>
+              <input
+                type="checkbox"
+                data-testid="module-birthdays-toggle"
+                checked={settings.birthdays.enabled}
+                onChange={e => setBirthdaysEnabled(e.target.checked)}
+                className="w-4 h-4 accent-pink-500 flex-shrink-0"
+              />
+            </label>
+            {settings.birthdays.enabled && (
+              <label className="flex items-center justify-between gap-3 cursor-pointer pl-3">
+                <div className="min-w-0">
+                  <div className="text-xs text-zinc-700 dark:text-zinc-300">Tarea automática en HOY</div>
+                  <div className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                    Crea «🎂 Cumple de …» en la lista principal cada día de cumpleaños
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  data-testid="module-birthdays-auto-toggle"
+                  checked={settings.birthdays.addTodayTaskOnBirthday}
+                  onChange={e => setAddTodayTaskOnBirthday(e.target.checked)}
+                  className="w-4 h-4 accent-pink-500 flex-shrink-0"
+                />
+              </label>
+            )}
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">🛒 Lista de compras</div>
+                <div className="text-[10px] text-zinc-400 dark:text-zinc-500">Tab con lista de compras simple</div>
+              </div>
+              <input
+                type="checkbox"
+                data-testid="module-shopping-toggle"
+                checked={settings.shopping.enabled}
+                onChange={e => setShoppingEnabled(e.target.checked)}
+                className="w-4 h-4 accent-emerald-500 flex-shrink-0"
+              />
+            </label>
+          </div>
+        </div>
 
         {user && !user.isGuest ? (
           <div className="space-y-4">

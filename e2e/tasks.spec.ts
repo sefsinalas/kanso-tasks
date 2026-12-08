@@ -11,6 +11,37 @@ test.describe('Kanso Tasks Minimalist App E2E', () => {
     await page.reload();
   });
 
+  test('Módulos se activan desde el modal de perfil: checkboxes visibles y tabs aparecen', async ({ page }) => {
+    // Abrir el modal de perfil (botón Cuenta / usuario en el header)
+    await page.getByTitle(/Iniciar sesión para sincronizar|Conectado como/).click();
+
+    // La sección Módulos debe estar visible con los checkboxes
+    await expect(page.getByTestId('modules-section')).toBeVisible();
+    const birthdaysToggle = page.getByTestId('module-birthdays-toggle');
+    const shoppingToggle = page.getByTestId('module-shopping-toggle');
+    await expect(birthdaysToggle).not.toBeChecked();
+    await expect(shoppingToggle).not.toBeChecked();
+
+    // Activar Cumpleaños: aparece la sub-opción de tarea automática y la tab
+    await birthdaysToggle.check();
+    await expect(page.getByTestId('module-birthdays-auto-toggle')).toBeVisible();
+    await expect(page.getByTestId('tab-birthdays')).toBeAttached();
+
+    // Activar Compras
+    await shoppingToggle.check();
+    await expect(page.getByTestId('tab-shopping')).toBeAttached();
+
+    // El checkbox de sub-opción aparece solo cuando el módulo está activo
+    await birthdaysToggle.uncheck();
+    await expect(page.getByTestId('module-birthdays-auto-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('tab-birthdays')).toHaveCount(0);
+
+    // Persistencia: recargar mantiene compras activado
+    await page.reload();
+    await page.getByTitle(/Iniciar sesión para sincronizar|Conectado como/).click();
+    await expect(page.getByTestId('module-shopping-toggle')).toBeChecked();
+  });
+
   test('Módulos desactivados por defecto: no aparecen tabs de Cumpleaños ni Compras', async ({ page }) => {
     await expect(page.getByTestId('tab-birthdays')).toHaveCount(0);
     await expect(page.getByTestId('tab-shopping')).toHaveCount(0);
