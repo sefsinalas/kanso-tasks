@@ -41,8 +41,9 @@ export const MobileNavigation: React.FC = () => {
   ];
 
   return (
-    <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-paper-darkcard/90 backdrop-blur-lg border-t border-zinc-200/80 dark:border-zinc-800/80 px-4 py-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
+    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-paper-darkcard/90 backdrop-blur-lg border-t border-zinc-200/80 dark:border-zinc-800/80 px-4 py-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
       <div className="flex items-center justify-around">
+        {/* Tabs principales */}
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = mobileTab === tab.id;
